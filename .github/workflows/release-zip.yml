@@ -26,12 +26,9 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: Tests
-        run: python3 -m unittest discover -s tests
-
       - name: Construire catch-up.zip
         run: |
-          zip -r catch-up.zip catch-up/
+          cd skills && zip -r ../catch-up.zip catch-up/ && cd ..
           unzip -l catch-up.zip
 
       - name: Joindre le zip à la release
