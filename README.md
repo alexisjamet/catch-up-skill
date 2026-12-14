@@ -74,3 +74,7 @@ Les tests de l'inventaire des liens se lancent depuis la racine du dépôt :
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+### Publier une version
+
+Créez et publiez une release GitHub (tag `vX.Y.Z`, branche `main`). Pas besoin d'y joindre de fichier : l'action [`release-zip.yml`](.github/workflows/release-zip.yml) lance les tests, construit `catch-up.zip` depuis le tag et le joint à la release en une à deux minutes. Pour compléter une release déjà publiée, lancez l'action à la main depuis l'onglet Actions en indiquant son tag.
