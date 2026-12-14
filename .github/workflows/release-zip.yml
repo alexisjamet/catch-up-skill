@@ -28,7 +28,7 @@ jobs:
 
       - name: Construire catch-up.zip
         run: |
-          zip -r catch-up.zip catch-up/
+          cd skills && zip -r ../catch-up.zip catch-up/ && cd ..
           unzip -l catch-up.zip
 
       - name: Joindre le zip à la release
