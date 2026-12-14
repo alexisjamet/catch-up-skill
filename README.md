@@ -22,7 +22,7 @@ Le point de reprise couvre :
 
 Le format est court et entièrement numéroté, pour qu'on puisse répondre par numéro (« OK pour 5.2 »). Dans la conversation, Claude ne donne que le lien de l'artefact, une phrase de synthèse et la première action à mener.
 
-Le skill tient en un seul fichier, [`skills/catch-up/SKILL.md`](skills/catch-up/SKILL.md), sans script. Dans Claude Code, il relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`) avec `jq`. La demande initiale reste ainsi exacte même après une compaction du contexte.
+Le skill tient dans [`skills/catch-up/SKILL.md`](skills/catch-up/SKILL.md), sans script ; le gabarit de la page, qui ne sert qu'à la création, est dans [`references/gabarit.html`](skills/catch-up/references/gabarit.html). Dans Claude Code, il relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`) avec `jq`. La demande initiale reste ainsi exacte même après une compaction du contexte.
 
 <!-- skill-kit:install fr -->
 ## Installation
@@ -47,15 +47,15 @@ Ou depuis une session Claude Code, **une commande à la fois** (validez la premi
 
 Lancez ensuite `/reload-plugins`, ou redémarrez Claude Code. Le skill s'appelle `/catch-up:catch-up` ; `/catch-up` fonctionne aussi tant qu'aucune autre commande ne porte ce nom.
 
-### Claude Code : skill seul
+### Autres agents, ou skill seul dans Claude Code : skills.sh
 
-Sans plugin, pour la commande courte `/catch-up` :
+Pour Cursor, Codex, OpenCode et les autres agents compatibles avec les skills, ou pour la commande courte `/catch-up` dans Claude Code sans plugin :
 
 ```bash
-D=~/.claude/skills   # ou .claude/skills, à la racine d'un dépôt, pour ce seul projet
-mkdir -p "$D" && curl -fsSL -o /tmp/catch-up.zip https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip \
-  && rm -rf "$D/catch-up" && unzip -q /tmp/catch-up.zip -d "$D" && rm /tmp/catch-up.zip
+npx skills@latest add alexisjamet/catch-up-skill
 ```
+
+L'installeur demande pour quels agents installer ; `-a claude-code` (ou `cursor`, `codex`, `opencode`…) les choisit d'avance, et `-g` installe pour tous vos projets plutôt que pour le dossier courant. Choisissez une seule voie, plugin ou skills.sh : avec les deux, le skill est installé deux fois.
 
 ### Claude Desktop et claude.ai
 
@@ -68,7 +68,7 @@ mkdir -p "$D" && curl -fsSL -o /tmp/catch-up.zip https://github.com/alexisjamet/
 | Installé comme | Pour passer à la dernière version |
 | --- | --- |
 | plugin | `claude plugin marketplace update catch-up-skill && claude plugin update catch-up@catch-up-skill`, puis redémarrez Claude Code |
-| skill seul | relancez la commande d'installation |
+| skills.sh | `npx skills@latest update catch-up` |
 | Claude Desktop, claude.ai | supprimez le skill, puis importez le nouveau `catch-up.zip` |
 
 Les nouveautés de chaque version sont dans le [CHANGELOG](CHANGELOG.md).

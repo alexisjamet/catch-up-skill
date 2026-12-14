@@ -2,6 +2,15 @@
 
 Chaque version est taguée `vX.Y.Z` ; le même numéro est la `version` de `.claude-plugin/plugin.json`, et c'est lui qui fait recevoir la mise à jour aux utilisateurs du plugin. Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/) : majeure pour une rupture, mineure pour un ajout, correctif sinon.
 
+## 1.2.1 — 2026-12-14
+
+### Modifié
+
+- Description raccourcie (environ 400 caractères au lieu de 900), avec un déclencheur par situation : `/catch-up`, une question sur l'état de la session ou un récapitulatif, un retour sur une session dont on a perdu le fil. Elle est chargée dans chaque conversation.
+- Chaque étape se termine sur un critère de fin vérifiable, et les consignes disent quoi faire plutôt que quoi éviter.
+- Le gabarit HTML, qui ne sert qu'à la création, passe dans `references/gabarit.html` : une mise à jour ne le charge plus.
+- Le README propose skills.sh (`npx skills@latest add alexisjamet/catch-up-skill`) pour les autres agents et le skill seul.
+
 ## 1.2.0 — 2026-12-14
 
 ### Modifié

@@ -1,6 +1,6 @@
 {
   "name": "catch-up",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Remet en contexte une session longue : objet, avancement, liens, décisions implicites de Claude, points d'attention et actions à mener, dans un artefact mis à jour à chaque appel.",
   "author": { "name": "alexisjamet" },
   "homepage": "https://github.com/alexisjamet/catch-up-skill",

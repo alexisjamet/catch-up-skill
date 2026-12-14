@@ -29,6 +29,18 @@ CI = os.environ.get("GITHUB_ACTIONS") == "true"
 
 try:
     import yaml
+
+    class StrictLoader(yaml.SafeLoader):
+        """SafeLoader that refuses a key given twice, as the installers' parsers do."""
+
+        def construct_mapping(self, node, deep=False):
+            seen = set()
+            for key_node, _ in node.value:
+                key = self.construct_object(key_node, deep=deep)
+                if key in seen:
+                    raise yaml.constructor.ConstructorError(None, None, f"duplicate key {key!r}", key_node.start_mark)
+                seen.add(key)
+            return super().construct_mapping(node, deep)
 except ImportError:
     yaml = None
 
@@ -67,7 +79,7 @@ def frontmatter(text):
 
 def parse_frontmatter(block):
     if yaml is not None:
-        data = yaml.safe_load(block)
+        data = yaml.load(block, Loader=StrictLoader)
         return data if isinstance(data, dict) else {}
     # Fallback without PyYAML: top-level "key: value" lines only.
     data = {}
@@ -177,6 +189,16 @@ def check_skills(root, plugin_name):
                 error(path, f"description is {len(desc)} characters, 1024 at most")
             if "<" in desc or ">" in desc:
                 error(path, "description holds angle brackets, which claude.ai strips as XML tags")
+            # Invocation (references/writing.md in new-skill): a user-invoked skill has a one-line,
+            # human-facing description; a model-invoked one stays short, being loaded in every conversation.
+            invocation = data.get("disable-model-invocation", False)
+            if not isinstance(invocation, bool):
+                error(path, "disable-model-invocation must be true or false")
+            elif invocation and (len(desc) > 200 or "\n" in desc.strip()):
+                error(path, f"user-invoked (disable-model-invocation: true): the description must be one line of 200 characters at most, not {len(desc)}")
+            elif not invocation and len(desc) > 500:
+                warn(path, f"model-invoked description of {len(desc)} characters: it is loaded in every conversation; "
+                     "keep one trigger per branch and aim for 500 at most")
         if "allowed-tools" in data and not isinstance(data["allowed-tools"], str):
             error(path, "allowed-tools must be one space-separated string")
         lines = text.count("\n")
@@ -211,7 +233,7 @@ def check_readme(root, name, owner, repo):
         if not re.search(rf"<!-- skill-kit:{block} \w+ -->.*?<!-- /skill-kit:{block} -->", text, re.S):
             error("README.md", f"the managed {block} block is missing: run /new-skill update")
     if name and owner and repo:
-        for needle in (f"--marketplace {owner}/{repo}", f"{name}@{repo}", f"github.com/{owner}/{repo}/releases/latest/download/{name}.zip"):
+        for needle in (f"--marketplace {owner}/{repo}", f"{name}@{repo}", f"npx skills@latest add {owner}/{repo}", f"github.com/{owner}/{repo}/releases/latest/download/{name}.zip"):
             if needle not in text:
                 error("README.md", f"does not contain {needle!r}: run /new-skill update")
 
@@ -226,9 +248,9 @@ def check_other_yaml(root):
             try:
                 text = open(full, encoding="utf-8").read()
                 if f.endswith((".yaml", ".yml")):
-                    yaml.safe_load(text)
+                    yaml.load(text, Loader=StrictLoader)
                 elif f.endswith(".md") and frontmatter(text) is not None:
-                    yaml.safe_load(frontmatter(text))
+                    yaml.load(frontmatter(text), Loader=StrictLoader)
             except Exception as e:
                 error(rel, "invalid YAML: " + " ".join(str(e).split())[:200])
 
