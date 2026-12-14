@@ -26,12 +26,16 @@ Le dépôt est une marketplace de plugins Claude Code. Dans Claude Code :
 /plugin install catch-up --marketplace alexisjamet/catch-up-skill
 ```
 
-Sur une version de Claude Code antérieure à 2.1.275, faites-le en deux temps :
+Sur une version de Claude Code antérieure à 2.1.275 (vérifiez avec `claude --version`), faites-le en deux temps, **une commande à la fois** : si vous collez les deux lignes ensemble, la seconde se retrouve dans le champ de la première et l'ajout échoue.
 
-```text
-/plugin marketplace add alexisjamet/catch-up-skill
-/plugin install catch-up@catch-up-skill
-```
+1. Ajoutez la marketplace, puis validez avec Entrée :
+   ```text
+   /plugin marketplace add alexisjamet/catch-up-skill
+   ```
+2. Une fois la marketplace ajoutée, installez le plugin :
+   ```text
+   /plugin install catch-up@catch-up-skill
+   ```
 
 Lancez ensuite `/catch-up:catch-up` (les skills d'un plugin portent le nom du plugin en préfixe), ou dites simplement « on en est où ? ». Les mises à jour arrivent avec `/plugin marketplace update catch-up-skill`.
 
