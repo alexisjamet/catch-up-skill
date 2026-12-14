@@ -16,39 +16,35 @@ Le script `scripts/session_timeline.py` relit le transcript brut de la session (
 
 ## Installation
 
-Le skill est le dossier [`catch-up/`](catch-up/), qui contient `SKILL.md` et `scripts/`. Il suit le format standard des Agent Skills : il faut copier **ce dossier entier**, pas le dépôt. Commencez par récupérer le dépôt :
+Le skill est le dossier [`catch-up/`](catch-up/), qui contient `SKILL.md` et `scripts/`, au format standard des Agent Skills. Il est publié tout prêt dans chaque [release](https://github.com/alexisjamet/catch-up-skill/releases/latest) :
 
-```bash
-git clone https://github.com/alexisjamet/catch-up-skill.git
-cd catch-up-skill
-```
+**[⬇️ Télécharger catch-up.zip (dernière version)](https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip)**
+
+L'archive contient le dossier `catch-up/` au premier niveau. N'utilisez pas le bouton « Download ZIP » de GitHub : il ajoute un dossier `catch-up-skill-main/` au-dessus, et l'archive n'est alors pas reconnue comme un skill.
+
+### Claude Desktop et claude.ai
+
+1. Téléchargez [catch-up.zip](https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip).
+2. Vérifiez que l'exécution de code est activée dans les paramètres, rubrique Capacités : les skills en ont besoin. Sur un forfait Team ou Enterprise, c'est un administrateur qui l'active pour l'organisation.
+3. Dans Personnaliser, puis Skills (selon les versions, Plugins), choisissez Ajouter, puis Importer, et sélectionnez `catch-up.zip`.
 
 ### Claude Code
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r catch-up ~/.claude/skills/   # pour tous vos projets
+curl -fsSL -o /tmp/catch-up.zip https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip
+mkdir -p ~/.claude/skills && unzip -o /tmp/catch-up.zip -d ~/.claude/skills/              # pour tous vos projets
 # ou, pour un seul projet (à commiter pour le partager avec l'équipe) :
-mkdir -p <projet>/.claude/skills && cp -r catch-up <projet>/.claude/skills/
+mkdir -p <projet>/.claude/skills && unzip -o /tmp/catch-up.zip -d <projet>/.claude/skills/
 ```
 
 Le skill est pris en compte dans la session en cours, sans redémarrage. S'il n'apparaît pas, lancez `/reload-skills`. Ensuite, tapez `/catch-up` ou dites « on en est où ? ».
 
-### Claude Desktop et claude.ai
-
-1. Créez une archive dont le dossier `catch-up/` est le premier niveau :
-   ```bash
-   zip -r catch-up.zip catch-up/
-   ```
-   L'archive ZIP de GitHub (« Download ZIP ») ne convient pas : elle ajoute un dossier `catch-up-skill-main/` au-dessus.
-2. Vérifiez que l'exécution de code est activée dans les paramètres, rubrique Capacités : les skills en ont besoin. Sur un forfait Team ou Enterprise, c'est un administrateur qui l'active pour l'organisation.
-3. Dans Personnaliser, puis Skills (selon les versions, Plugins), choisissez Ajouter, puis Importer, et sélectionnez `catch-up.zip`.
-
 ### OpenCode
 
-OpenCode lit aussi `~/.claude/skills/`, donc l'installation pour Claude Code suffit. Sinon :
+OpenCode lit aussi `~/.claude/skills/`, donc l'installation pour Claude Code suffit. Sinon, après avoir téléchargé l'archive avec la commande `curl` ci-dessus :
 
 ```bash
-mkdir -p ~/.config/opencode/skills && cp -r catch-up ~/.config/opencode/skills/
+mkdir -p ~/.config/opencode/skills && unzip -o /tmp/catch-up.zip -d ~/.config/opencode/skills/
 ```
 
 ### Codex (OpenAI)
@@ -59,7 +55,7 @@ Dans Codex, demandez à l'installeur de skills intégré :
 $skill-installer installe https://github.com/alexisjamet/catch-up-skill/tree/main/catch-up
 ```
 
-Ou, pour un seul projet, copiez le dossier dans `.agents/skills/` à la racine du projet. Le skill est disponible au tour suivant ; invoquez-le avec `$catch-up` ou dites « on en est où ? ».
+Ou, pour un seul projet, décompressez l'archive dans `.agents/skills/` à la racine du projet. Le skill est disponible au tour suivant ; invoquez-le avec `$catch-up` ou dites « on en est où ? ».
 
 ## Compatibilité
 
