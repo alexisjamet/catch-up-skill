@@ -1,6 +1,6 @@
 ---
 name: catch-up
-description: Remet l'utilisateur dans le contexte d'une session longue (plusieurs heures ou jours) quand il ne se souvient plus de quoi elle parle. Il obtient un point de reprise rapide, exclusivement en français, qui couvre la demande initiale et le périmètre, l'avancement, les décisions validées, les décisions prises implicitement par Claude, ce qui reste en suspens et les points de vigilance. À utiliser dès que l'utilisateur tape /catch-up ou dit « catch-up », « on en est où ? », « rappelle-moi le contexte », « résume la session », « je reprends après une pause », « fais-moi un point », « où en était-on », « recap », « where were we », ou revient sur une session ancienne sans savoir où il en est, même sans nommer le skill.
+description: Remet l'utilisateur dans le contexte d'une session longue (plusieurs heures ou jours) quand il ne se souvient plus de quoi elle parle. Il obtient un point de reprise rapide, exclusivement en français, qui couvre la demande initiale et le périmètre, l'avancement, les décisions validées, les décisions prises implicitement par Claude, ce qui reste en suspens, les points de vigilance et les liens pour tester ou relire ce qui a été produit (artefacts, interface, PR, déploiement, fichiers). À utiliser dès que l'utilisateur tape /catch-up ou dit « catch-up », « on en est où ? », « rappelle-moi le contexte », « résume la session », « je reprends après une pause », « fais-moi un point », « où en était-on », « recap », « where were we », ou revient sur une session ancienne sans savoir où il en est, même sans nommer le skill.
 ---
 
 # Catch-up : point de reprise de session
@@ -19,10 +19,11 @@ Ta mémoire de la conversation n'est pas fiable sur une session longue. Après u
 python3 <chemin-de-ce-skill>/scripts/session_timeline.py
 ```
 
-Le script lit le transcript JSONL de la session en cours (`~/.claude/projects/…/<session-id>.jsonl`) et affiche dans l'ordre les messages de l'utilisateur en entier, les réponses de Claude tronquées, les appels d'outils sur une ligne chacun et les résumés de compaction, signalés comme tels. Options utiles :
+Le script lit le transcript JSONL de la session en cours (`~/.claude/projects/…/<session-id>.jsonl`) et affiche dans l'ordre les messages de l'utilisateur en entier, les réponses de Claude tronquées, les appels d'outils sur une ligne chacun et les résumés de compaction, signalés comme tels. Il termine par un **inventaire des livrables** : les liens repérés dans les résultats d'outils et dans les réponses de Claude, classés par type (artefacts et documents Claude, pull requests, serveurs locaux, déploiements et previews), puis les fichiers écrits ou envoyés à l'utilisateur. Options utiles :
 
 - `--max-assistant 2000` : réponses de Claude moins tronquées.
 - `--no-tools` : historique sans les appels d'outils.
+- `--links-only` : uniquement l'inventaire des livrables.
 - `--file <x.jsonl>` : un autre transcript.
 
 Si la sortie est très longue, lis-la par morceaux plutôt que de la survoler. Si le script ne trouve rien (environnement autre que Claude Code, transcript absent), appuie-toi sur le contexte de la conversation et dis-le dans le point de reprise.
@@ -41,7 +42,18 @@ git log --oneline @{u}..HEAD 2>/dev/null   # commits non poussés
 
 Regarde aussi s'il reste des tâches en arrière-plan, une PR ouverte ou des tests au dernier statut connu, si la session en fait mention. Le point de reprise doit refléter l'état réel, pas ce que Claude a annoncé.
 
-## Étape 3 : analyser
+## Étape 3 : rassembler les liens pour tester et relire
+
+L'utilisateur veut pouvoir cliquer et voir le travail tout de suite. Pars de l'inventaire du script, complète-le et vérifie chaque lien. Le transcript peut contenir de vieux liens, et un lien mort fait perdre plus de temps qu'il n'en fait gagner.
+
+- **Artefacts et documents Claude.** Si les outils d'artefacts sont disponibles, confirme chaque artefact avec `get_artifact` : URL actuelle, titre, dernière version. Utilise aussi `list_artifacts` pour retrouver ceux que l'inventaire aurait manqués, en filtrant sur la période de la session. Quand un artefact a été republié, donne seulement le lien actuel.
+- **Interface à tester.** Pour une URL de déploiement ou de preview, vérifie qu'elle répond (`curl -sI`). Pour un serveur local (`localhost`), regarde s'il tourne encore (`ss -ltnp` ou `curl -sI`) et donne la commande pour le relancer, trouvée dans le transcript. Si la session tourne dans un conteneur distant, dis clairement que ce `localhost` n'est pas accessible depuis le navigateur de l'utilisateur. Indique alors ce qui permet de voir l'interface : un déploiement, une preview, ou un lancement en local après avoir récupéré la branche.
+- **Code.** Construis les liens à partir de `git remote get-url origin` : la branche (`…/tree/<branche>`), la comparaison avec la branche de base (`…/compare/<base>...<branche>`) et la PR si elle existe. Vérifie l'état de la PR (ouverte, fusionnée, fermée) avec `gh api` si c'est possible. Si le code n'est pas poussé, il n'existe pas de lien : dis-le et range-le dans les points d'attention.
+- **Fichiers.** Donne le chemin complet des fichiers produits que l'utilisateur voudra ouvrir : rapports, exports, captures. Signale ceux qui n'existent plus.
+
+N'invente jamais un lien. Si tu ne retrouves pas l'accès à un livrable mentionné dans la session, dis-le explicitement.
+
+## Étape 4 : analyser
 
 Avant d'écrire, distingue les éléments suivants :
 
@@ -67,7 +79,7 @@ Avant d'écrire, distingue les éléments suivants :
 
 Reste factuel. Pour chaque décision implicite, dis ce qui a été choisi, pourquoi (si c'est connu) et quelle était l'alternative. Ne présente pas une supposition comme un fait. Quand une partie de l'historique n'est connue que par un résumé de compaction, dis-le.
 
-## Étape 4 : rédiger le point de reprise
+## Étape 5 : rédiger le point de reprise
 
 Utilise ce gabarit. Il doit pouvoir se lire en deux minutes : des phrases courtes, une idée par puce, les détails techniques seulement quand ils servent la décision. Supprime une section vide plutôt que d'y écrire « rien à signaler », sauf pour les décisions implicites et les points de vigilance, où l'absence est elle-même une information utile.
 
@@ -86,21 +98,25 @@ Utilise ce gabarit. Il doit pouvoir se lire en deux minutes : des phrases courte
 - **En cours** : <ce qui était en train d'être fait au moment de la pause>
 - **État technique** : branche `…`, <non commité / non poussé / PR #…>, tests <statut>
 
-## 3. Décisions validées par toi
+## 3. Liens pour tester et relire
+- **<Nom du livrable>** (<artefact / interface / PR / document / fichier>) : <URL ou chemin> ; <ce qu'on y trouve, état : à jour, en ligne, serveur arrêté…>
+- <Pour une interface non accessible directement : comment la voir (commande de lancement, déploiement à faire)>
+
+## 4. Décisions validées par toi
 - <décision> : <quand, en un mot de contexte>
 
-## 4. Décisions prises par Claude sans ta validation
+## 5. Décisions prises par Claude sans ta validation
 > À valider ou corriger.
 - **<décision>** : <ce qui a été choisi> ; *pourquoi* : … ; *alternative* : … ; *impact d'un changement* : <faible / moyen / lourd>
 
-## 5. En suspens
+## 6. En suspens
 - <question ouverte ou arbitrage attendu de ta part>
 - <tâche restante>
 
-## 6. Points d'attention
+## 7. Points d'attention
 - ⚠️ <le plus critique d'abord : sécurité, irréversible, perte de travail possible…>
 
-## 7. Pour reprendre
+## 8. Pour reprendre
 <La prochaine étape logique, en une ou deux phrases, et la ou les questions auxquelles l'utilisateur doit répondre pour débloquer la suite.>
 ```
 
