@@ -1,0 +1,85 @@
+# Managed by new-skill (https://github.com/alexisjamet/new-skill): do not edit by hand,
+# run `/new-skill update` to refresh it.
+#
+# On every pull request: checks the repository (manifests, frontmatter, CHANGELOG,
+# README, version bump), validates it with Claude Code and runs tests/*.test.{sh,py}.
+# On main: once the checks pass, publishes the GitHub release vX.Y.Z of the version in
+# .claude-plugin/plugin.json, with its CHANGELOG notes and one <skill>.zip per skill
+# for claude.ai. A release that exists already only gets its missing zips.
+name: Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Check the repository
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: python3 .github/scripts/check.py ${BASE:+--base "$BASE"}
+
+      - name: Validate with Claude Code
+        run: npx --yes @anthropic-ai/claude-code@latest plugin validate --strict .
+
+      - name: Run the tests
+        run: |
+          shopt -s nullglob
+          for t in tests/*.test.sh; do echo "::group::$t"; bash "$t"; echo "::endgroup::"; done
+          for t in tests/*.test.py; do echo "::group::$t"; python3 "$t"; echo "::endgroup::"; done
+
+  release:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publish the release of the current version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name=$(jq -r .name .claude-plugin/plugin.json)
+          version=$(jq -r .version .claude-plugin/plugin.json)
+          tag="v$version"
+
+          # The zips of an existing tag are built from that tag, not from main.
+          ref=$GITHUB_SHA
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null && ref=$tag
+          git worktree add -q --detach "$RUNNER_TEMP/src" "$ref"
+          python3 .github/scripts/check.py --root "$RUNNER_TEMP/src" --build dist
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            have=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            for zip in dist/*.zip; do
+              if grep -qxF "$(basename "$zip")" <<<"$have"; then continue; fi
+              echo "Attaching $(basename "$zip") to $tag"
+              gh release upload "$tag" "$zip"
+            done
+          else
+            python3 .github/scripts/check.py --notes "$version" > "$RUNNER_TEMP/notes.md"
+            echo "Releasing $tag at $ref"
+            gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" \
+              --title "$name $version" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          fi

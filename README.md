@@ -2,6 +2,14 @@
 
 Plugin Claude Code et skill Claude qui servent à reprendre une session longue dont on a perdu le fil. Le point de reprise est publié **en français** dans un artefact attaché à la session. À chaque nouvel appel, le même artefact est mis à jour, sans recalculer ce qui ne bouge plus, comme la demande initiale.
 
+```text
+/catch-up
+```
+
+Ou, sans nommer le skill : « on en est où ? », « rappelle-moi le contexte », « fais-moi un point ».
+
+## Ce que fait le skill
+
 Le point de reprise couvre :
 
 1. l'objet de la session : la demande initiale, le problème, le périmètre et ses évolutions ;
@@ -16,49 +24,55 @@ Le format est court et entièrement numéroté, pour qu'on puisse répondre par 
 
 Le skill tient en un seul fichier, [`skills/catch-up/SKILL.md`](skills/catch-up/SKILL.md), sans script. Dans Claude Code, il relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`) avec `jq`. La demande initiale reste ainsi exacte même après une compaction du contexte.
 
+<!-- skill-kit:install fr -->
 ## Installation
 
 ### Claude Code : plugin (recommandé)
 
-Le dépôt est une marketplace de plugins Claude Code. Dans Claude Code :
+Dans un terminal :
 
-```text
-/plugin install catch-up --marketplace alexisjamet/catch-up-skill
+```bash
+claude plugin install catch-up --marketplace alexisjamet/catch-up-skill
 ```
 
-Sur une version de Claude Code antérieure à 2.1.275 (vérifiez avec `claude --version`), faites-le en deux temps, **une commande à la fois** : si vous collez les deux lignes ensemble, la seconde se retrouve dans le champ de la première et l'ajout échoue.
+Ou depuis une session Claude Code, **une commande à la fois** (validez la première avec Entrée avant de coller la seconde, sinon elles se retrouvent dans le même champ) :
 
-1. Ajoutez la marketplace, puis validez avec Entrée :
-   ```text
-   /plugin marketplace add alexisjamet/catch-up-skill
-   ```
-2. Une fois la marketplace ajoutée, installez le plugin :
-   ```text
-   /plugin install catch-up@catch-up-skill
-   ```
+```text
+/plugin marketplace add alexisjamet/catch-up-skill
+```
 
-Lancez ensuite `/catch-up:catch-up` (les skills d'un plugin portent le nom du plugin en préfixe), ou dites simplement « on en est où ? ». Les mises à jour arrivent avec `/plugin marketplace update catch-up-skill`.
+```text
+/plugin install catch-up@catch-up-skill
+```
+
+Lancez ensuite `/reload-plugins`, ou redémarrez Claude Code. Le skill s'appelle `/catch-up:catch-up` ; `/catch-up` fonctionne aussi tant qu'aucune autre commande ne porte ce nom.
 
 ### Claude Code : skill seul
 
-Pour la commande courte `/catch-up`, sans passer par un plugin :
+Sans plugin, pour la commande courte `/catch-up` :
 
 ```bash
-# pour tous vos projets
-mkdir -p ~/.claude/skills/catch-up && curl -fsSL -o ~/.claude/skills/catch-up/SKILL.md \
-  https://raw.githubusercontent.com/alexisjamet/catch-up-skill/main/skills/catch-up/SKILL.md
-# ou, pour un seul projet (à commiter pour le partager avec l'équipe) :
-mkdir -p <projet>/.claude/skills/catch-up && curl -fsSL -o <projet>/.claude/skills/catch-up/SKILL.md \
-  https://raw.githubusercontent.com/alexisjamet/catch-up-skill/main/skills/catch-up/SKILL.md
+D=~/.claude/skills   # ou .claude/skills, à la racine d'un dépôt, pour ce seul projet
+mkdir -p "$D" && curl -fsSL -o /tmp/catch-up.zip https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip \
+  && rm -rf "$D/catch-up" && unzip -q /tmp/catch-up.zip -d "$D" && rm /tmp/catch-up.zip
 ```
-
-Le skill est pris en compte dans la session en cours, sans redémarrage. S'il n'apparaît pas, lancez `/reload-skills`.
 
 ### Claude Desktop et claude.ai
 
-1. Téléchargez **[catch-up.zip](https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip)**, joint à chaque [release](https://github.com/alexisjamet/catch-up-skill/releases/latest). L'archive contient le dossier `catch-up/` au premier niveau. N'utilisez pas le bouton « Download ZIP » de GitHub : il ajoute un dossier au-dessus, et l'archive n'est alors pas reconnue comme un skill.
-2. Vérifiez que l'exécution de code est activée dans les paramètres, rubrique Capacités : les skills en ont besoin. Sur un forfait Team ou Enterprise, c'est un administrateur qui l'active pour l'organisation.
-3. Dans Personnaliser, puis Skills (selon les versions, Plugins), choisissez Ajouter, puis Importer, et sélectionnez `catch-up.zip`.
+1. Téléchargez **[catch-up.zip](https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip)**, joint à chaque [release](https://github.com/alexisjamet/catch-up-skill/releases/latest). N'utilisez pas le bouton « Download ZIP » de GitHub : son archive ajoute un dossier au-dessus du skill et n'est pas reconnue.
+2. Vérifiez que l'exécution de code est activée (Paramètres, Capacités) : les skills en ont besoin. Sur un forfait Team ou Enterprise, un administrateur l'active pour l'organisation.
+3. Dans Personnaliser, Skills, choisissez Ajouter, puis Importer, et sélectionnez `catch-up.zip`.
+
+## Mettre à jour
+
+| Installé comme | Pour passer à la dernière version |
+| --- | --- |
+| plugin | `claude plugin marketplace update catch-up-skill && claude plugin update catch-up@catch-up-skill`, puis redémarrez Claude Code |
+| skill seul | relancez la commande d'installation |
+| Claude Desktop, claude.ai | supprimez le skill, puis importez le nouveau `catch-up.zip` |
+
+Les nouveautés de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
+<!-- /skill-kit:install -->
 
 ## Compatibilité
 
@@ -70,7 +84,17 @@ Le skill est pris en compte dans la session en cours, sans redémarrage. S'il n'
 
 La relecture du transcript utilise `jq` ; sans `jq`, Claude se rabat sur une recherche avec `grep`. L'artefact nécessite les outils d'artefacts de Claude : s'ils ne sont pas disponibles, le point de reprise est rédigé dans la conversation.
 
+<!-- skill-kit:release fr -->
 ## Publier une version
 
-1. Mettez à jour `version` dans [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) et [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) : c'est ce numéro qui déclenche la mise à jour du plugin chez les utilisateurs.
-2. Créez et publiez une release GitHub (tag `vX.Y.Z`, branche `main`). Pas besoin d'y joindre de fichier : l'action [`release-zip.yml`](.github/workflows/release-zip.yml) construit `catch-up.zip` depuis le tag et le joint à la release en une à deux minutes. Pour compléter une release déjà publiée, lancez l'action à la main depuis l'onglet Actions en indiquant son tag.
+1. Modifiez le skill dans [`skills/catch-up/`](skills/catch-up/).
+2. Augmentez `version` dans [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) : correctif `X.Y.Z+1`, ajout `X.Y+1.0`, rupture `X+1.0.0`. C'est ce seul numéro qui fait recevoir la mise à jour aux utilisateurs du plugin ; `marketplace.json` n'en porte pas.
+3. Ajoutez en tête de [`CHANGELOG.md`](CHANGELOG.md) une entrée `## X.Y.Z — AAAA-MM-JJ`.
+4. Fusionnez sur `main`. L'action [Release](.github/workflows/release.yml) vérifie le dépôt, crée le tag `vX.Y.Z` et la release GitHub avec les notes du changelog, et y joint `catch-up.zip`.
+
+Sur une pull request, la même action refuse une modification de `skills/` sans nouvelle version. Pour vérifier en local : `python3 .github/scripts/check.py --base main`, et `python3 .github/scripts/check.py --build dist` pour construire le zip.
+<!-- /skill-kit:release -->
+
+## Licence
+
+[MIT](LICENSE)

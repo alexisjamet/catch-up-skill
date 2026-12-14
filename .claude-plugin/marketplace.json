@@ -1,13 +1,16 @@
 {
   "name": "catch-up-skill",
-  "owner": { "name": "alexisjamet" },
-  "description": "Point de reprise en français pour les sessions longues de Claude Code.",
+  "owner": {
+    "name": "alexisjamet"
+  },
+  "metadata": {
+    "description": "Point de reprise en français pour les sessions longues de Claude Code."
+  },
   "plugins": [
     {
       "name": "catch-up",
       "source": "./",
       "description": "Remet en contexte une session longue : objet, avancement, liens, décisions implicites de Claude, points d'attention et actions à mener, dans un artefact mis à jour à chaque appel.",
-      "version": "1.2.0",
       "category": "productivity"
     }
   ]
