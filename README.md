@@ -66,3 +66,11 @@ Ou, pour un seul projet, décompressez l'archive dans `.agents/skills/` à la ra
 | Vérification git et des liens | ✅ | ✅ | ❌ (pas d'accès au dépôt local) |
 
 Le script `session_timeline.py` ne lit que les transcripts de Claude Code. Dans les autres outils, le skill s'appuie sur ce qui reste dans le contexte de la conversation et le signale dans le point de reprise.
+
+## Développement
+
+Les tests de l'inventaire des liens se lancent depuis la racine du dépôt :
+
+```bash
+python3 -m unittest discover -s tests
+```
