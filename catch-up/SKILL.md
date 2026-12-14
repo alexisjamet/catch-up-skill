@@ -13,22 +13,34 @@ Rédige toute la réponse en français, même si la session s'est déroulée dan
 
 ## Étape 1 : reconstituer l'historique fidèlement
 
-Ta mémoire de la conversation n'est pas fiable sur une session longue. Après une compaction automatique, le début de l'échange n'existe plus dans ton contexte que sous la forme d'un résumé, souvent approximatif. Or la demande initiale est justement ce que l'utilisateur veut retrouver. Relis donc la source brute :
+Ta mémoire de la conversation n'est pas fiable sur une session longue. Après une compaction automatique, le début de l'échange n'existe plus dans ton contexte que sous la forme d'un résumé, souvent approximatif. Or la demande initiale est justement ce que l'utilisateur veut retrouver.
+
+Dans Claude Code, relis donc la source brute : le transcript JSONL de la session, dans `~/.claude/projects/<dossier-du-projet>/<id-de-session>.jsonl`. Les commandes ci-dessous sont en lecture seule.
 
 ```bash
-python3 <chemin-de-ce-skill>/scripts/session_timeline.py
+# Transcript de la session en cours (à défaut, le plus récent)
+T=$(ls ~/.claude/projects/*/"${CLAUDE_CODE_SESSION_ID:-none}".jsonl 2>/dev/null || ls -t ~/.claude/projects/*/*.jsonl | head -1)
+
+# 1. Messages de l'utilisateur, en entier et dans l'ordre, avec les résumés de compaction
+jq -r 'select(.type=="user" and (.isMeta|not) and (.isSidechain|not))
+  | (.message.content | if type=="string" then . else (map(select(.type=="text").text) | join("\n")) end) as $c
+  | select($c != "" and ($c | startswith("<") | not))
+  | "\n## \(.timestamp[0:16]) \(if .isCompactSummary then "RÉSUMÉ DE COMPACTION" else "UTILISATEUR" end)\n\($c)"' "$T"
+
+# 2. Réponses de Claude (tronquées) et fichiers qu'il a écrits ou modifiés
+jq -r 'select(.type=="assistant" and (.isSidechain|not)) | .timestamp[0:16] as $t | .message.content[]?
+  | if .type=="text" then "\($t) CLAUDE : \(.text[0:400])"
+    elif .type=="tool_use" and (.name|test("^(Write|Edit|MultiEdit|NotebookEdit)$")) then "\($t) FICHIER \(.name) : \(.input.file_path)"
+    else empty end' "$T"
+
+# 3. Liens que Claude a donnés à l'utilisateur
+jq -r 'select(.type=="assistant" and (.isSidechain|not)) | .timestamp[0:16] as $t
+  | .message.content[]? | select(.type=="text") | .text | scan("https?://[^\\s)>\\]`\"]+") | "\($t) \(.)"' "$T" | sort -k2 -u
 ```
 
-Le script lit le transcript JSONL de la session en cours (`~/.claude/projects/…/<session-id>.jsonl`) et affiche dans l'ordre les messages de l'utilisateur en entier, les réponses de Claude tronquées, les appels d'outils sur une ligne chacun et les résumés de compaction, signalés comme tels. Il termine par un **inventaire des livrables** : les liens repérés dans les résultats d'outils et dans les réponses de Claude, classés par type (artefacts et documents Claude, pull requests, serveurs locaux, déploiements et previews), puis les fichiers écrits ou envoyés à l'utilisateur. Options utiles :
+Lis la sortie en entier, par morceaux si elle est longue, plutôt que de la survoler. Sans `jq`, cherche dans le fichier avec `grep`. Ignore l'invocation de catch-up elle-même et les tours méta.
 
-- `--max-assistant 2000` : réponses de Claude moins tronquées.
-- `--no-tools` : historique sans les appels d'outils.
-- `--links-only` : uniquement l'inventaire des livrables.
-- `--file <x.jsonl>` : un autre transcript.
-
-Si la sortie est très longue, lis-la par morceaux plutôt que de la survoler. Si le script ne trouve rien (environnement autre que Claude Code, transcript absent), appuie-toi sur le contexte de la conversation et dis-le dans le point de reprise.
-
-Ignore l'invocation de catch-up elle-même et les tours méta.
+Hors de Claude Code (Claude Desktop, claude.ai, autres outils), ou si le transcript est introuvable, appuie-toi sur le contexte de la conversation. Signale alors dans le point de reprise que le début de la session peut n'être connu que par un résumé.
 
 ## Étape 2 : vérifier l'état réel (s'il y a du code)
 
@@ -44,9 +56,11 @@ Regarde aussi s'il reste des tâches en arrière-plan, une PR ouverte ou des tes
 
 ## Étape 3 : rassembler les liens pour tester et relire
 
-L'utilisateur veut pouvoir cliquer et voir le travail tout de suite. Pars de l'inventaire du script, complète-le et vérifie chaque lien. Le transcript peut contenir de vieux liens, et un lien mort fait perdre plus de temps qu'il n'en fait gagner.
+L'utilisateur veut pouvoir cliquer et voir le travail tout de suite. Pars des liens et fichiers relevés à l'étape 1, complète-les et vérifie chacun. Le transcript contient aussi de vieux liens et du bruit, et un lien mort fait perdre plus de temps qu'il n'en fait gagner.
 
-- **Artefacts et documents Claude.** Si les outils d'artefacts sont disponibles, confirme chaque artefact avec `get_artifact` : URL actuelle, titre, dernière version. Utilise aussi `list_artifacts` pour retrouver ceux que l'inventaire aurait manqués, en filtrant sur la période de la session. Quand un artefact a été republié, donne seulement le lien actuel.
+Ne garde que de **vrais livrables** : artefacts et documents, PR, releases, branche ou dépôt, déploiements et previews, serveurs locaux, fichiers produits. Écarte la documentation consultée, les formulaires (`…/pull/new/…`, `…/releases/new`, `…/edit`), les pages de réglages, les URL d'API et les données de test. Quand un même livrable a plusieurs liens, ne donne que le plus utile et le plus récent.
+
+- **Artefacts et documents Claude.** Si les outils d'artefacts sont disponibles, confirme chaque artefact avec `get_artifact` : URL actuelle, titre, dernière version. Utilise aussi `list_artifacts` pour retrouver ceux que le transcript ne cite pas, en filtrant sur la période de la session. Quand un artefact a été republié, donne seulement le lien actuel.
 - **Interface à tester.** Pour une URL de déploiement ou de preview, vérifie qu'elle répond (`curl -sI`). Pour un serveur local (`localhost`), regarde s'il tourne encore (`ss -ltnp` ou `curl -sI`) et donne la commande pour le relancer, trouvée dans le transcript. Si la session tourne dans un conteneur distant, dis clairement que ce `localhost` n'est pas accessible depuis le navigateur de l'utilisateur. Indique alors ce qui permet de voir l'interface : un déploiement, une preview, ou un lancement en local après avoir récupéré la branche.
 - **Code.** Construis les liens à partir de `git remote get-url origin` : la branche (`…/tree/<branche>`), la comparaison avec la branche de base (`…/compare/<base>...<branche>`) et la PR si elle existe. Vérifie l'état de la PR (ouverte, fusionnée, fermée) avec `gh api` si c'est possible. Si le code n'est pas poussé, il n'existe pas de lien : dis-le et range-le dans les points d'attention.
 - **Fichiers.** Donne le chemin complet des fichiers produits que l'utilisateur voudra ouvrir : rapports, exports, captures. Signale ceux qui n'existent plus.

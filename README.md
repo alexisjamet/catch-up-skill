@@ -1,6 +1,6 @@
 # catch-up
 
-Skill Claude Code qui sert à reprendre une session longue dont on a perdu le fil. Il produit un point de reprise **en français** qui couvre :
+Skill qui sert à reprendre une session longue dont on a perdu le fil. Il produit un point de reprise **en français** qui couvre :
 
 1. l'objet de la session : la demande initiale, le problème, le périmètre et ses évolutions ;
 2. l'état d'avancement, vérifié dans git ;
@@ -12,11 +12,11 @@ Skill Claude Code qui sert à reprendre une session longue dont on a perdu le fi
 
 Le format est court et entièrement numéroté, pour qu'on puisse répondre par numéro (« OK pour 5.2 »).
 
-Le script `scripts/session_timeline.py` relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`). La demande initiale reste ainsi exacte même après une compaction du contexte. Le script inventorie aussi les liens et les fichiers produits pendant la session (`--links-only` pour n'afficher que l'inventaire).
+Le skill tient en un seul fichier, [`catch-up/SKILL.md`](catch-up/SKILL.md), sans script. Dans Claude Code, il relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`) avec `jq`. La demande initiale reste ainsi exacte même après une compaction du contexte.
 
 ## Installation
 
-Le skill est le dossier [`catch-up/`](catch-up/), qui contient `SKILL.md` et `scripts/`, au format standard des Agent Skills. Il est publié tout prêt dans chaque [release](https://github.com/alexisjamet/catch-up-skill/releases/latest) :
+Le skill est le dossier [`catch-up/`](catch-up/), qui contient uniquement `SKILL.md`, au format standard des Agent Skills. Il est publié tout prêt dans chaque [release](https://github.com/alexisjamet/catch-up-skill/releases/latest) :
 
 **[⬇️ Télécharger catch-up.zip (dernière version)](https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip)**
 
@@ -31,20 +31,23 @@ L'archive contient le dossier `catch-up/` au premier niveau. N'utilisez pas le b
 ### Claude Code
 
 ```bash
-curl -fsSL -o /tmp/catch-up.zip https://github.com/alexisjamet/catch-up-skill/releases/latest/download/catch-up.zip
-mkdir -p ~/.claude/skills && unzip -o /tmp/catch-up.zip -d ~/.claude/skills/              # pour tous vos projets
+# pour tous vos projets
+mkdir -p ~/.claude/skills/catch-up && curl -fsSL -o ~/.claude/skills/catch-up/SKILL.md \
+  https://raw.githubusercontent.com/alexisjamet/catch-up-skill/main/catch-up/SKILL.md
 # ou, pour un seul projet (à commiter pour le partager avec l'équipe) :
-mkdir -p <projet>/.claude/skills && unzip -o /tmp/catch-up.zip -d <projet>/.claude/skills/
+mkdir -p <projet>/.claude/skills/catch-up && curl -fsSL -o <projet>/.claude/skills/catch-up/SKILL.md \
+  https://raw.githubusercontent.com/alexisjamet/catch-up-skill/main/catch-up/SKILL.md
 ```
 
 Le skill est pris en compte dans la session en cours, sans redémarrage. S'il n'apparaît pas, lancez `/reload-skills`. Ensuite, tapez `/catch-up` ou dites « on en est où ? ».
 
 ### OpenCode
 
-OpenCode lit aussi `~/.claude/skills/`, donc l'installation pour Claude Code suffit. Sinon, après avoir téléchargé l'archive avec la commande `curl` ci-dessus :
+OpenCode lit aussi `~/.claude/skills/`, donc l'installation pour Claude Code suffit. Sinon :
 
 ```bash
-mkdir -p ~/.config/opencode/skills && unzip -o /tmp/catch-up.zip -d ~/.config/opencode/skills/
+mkdir -p ~/.config/opencode/skills/catch-up && curl -fsSL -o ~/.config/opencode/skills/catch-up/SKILL.md \
+  https://raw.githubusercontent.com/alexisjamet/catch-up-skill/main/catch-up/SKILL.md
 ```
 
 ### Codex (OpenAI)
@@ -55,7 +58,7 @@ Dans Codex, demandez à l'installeur de skills intégré :
 $skill-installer installe https://github.com/alexisjamet/catch-up-skill/tree/main/catch-up
 ```
 
-Ou, pour un seul projet, décompressez l'archive dans `.agents/skills/` à la racine du projet. Le skill est disponible au tour suivant ; invoquez-le avec `$catch-up` ou dites « on en est où ? ».
+Ou, pour un seul projet, placez `SKILL.md` dans `.agents/skills/catch-up/` à la racine du projet. Le skill est disponible au tour suivant ; invoquez-le avec `$catch-up` ou dites « on en est où ? ».
 
 ## Compatibilité
 
@@ -65,16 +68,8 @@ Ou, pour un seul projet, décompressez l'archive dans `.agents/skills/` à la ra
 | Relecture du transcript complet, même après compaction | ✅ | ❌ (contexte de la conversation seulement) | ❌ |
 | Vérification git et des liens | ✅ | ✅ | ❌ (pas d'accès au dépôt local) |
 
-Le script `session_timeline.py` ne lit que les transcripts de Claude Code. Dans les autres outils, le skill s'appuie sur ce qui reste dans le contexte de la conversation et le signale dans le point de reprise.
+La relecture du transcript ne fonctionne qu'avec les transcripts de Claude Code et utilise `jq` ; sans `jq`, Claude se rabat sur une recherche avec `grep`. Dans les autres outils, le skill s'appuie sur ce qui reste dans le contexte de la conversation et le signale dans le point de reprise.
 
-## Développement
+## Publier une version
 
-Les tests de l'inventaire des liens se lancent depuis la racine du dépôt :
-
-```bash
-python3 -m unittest discover -s tests
-```
-
-### Publier une version
-
-Créez et publiez une release GitHub (tag `vX.Y.Z`, branche `main`). Pas besoin d'y joindre de fichier : l'action [`release-zip.yml`](.github/workflows/release-zip.yml) lance les tests, construit `catch-up.zip` depuis le tag et le joint à la release en une à deux minutes. Pour compléter une release déjà publiée, lancez l'action à la main depuis l'onglet Actions en indiquant son tag.
+Créez et publiez une release GitHub (tag `vX.Y.Z`, branche `main`). Pas besoin d'y joindre de fichier : l'action [`release-zip.yml`](.github/workflows/release-zip.yml) construit `catch-up.zip` depuis le tag et le joint à la release en une à deux minutes. Pour compléter une release déjà publiée, lancez l'action à la main depuis l'onglet Actions en indiquant son tag.
