@@ -1,6 +1,6 @@
 ---
 name: catch-up
-description: Remet l'utilisateur dans le contexte d'une session longue (plusieurs heures ou jours) quand il ne se souvient plus de quoi elle parle. Il obtient un point de reprise rapide, exclusivement en français, qui couvre la demande initiale et le périmètre, l'avancement, les décisions validées, les décisions prises implicitement par Claude, ce qui reste en suspens, les points de vigilance et les liens pour tester ou relire ce qui a été produit (artefacts, interface, PR, déploiement, fichiers). À utiliser dès que l'utilisateur tape /catch-up ou dit « catch-up », « on en est où ? », « rappelle-moi le contexte », « résume la session », « je reprends après une pause », « fais-moi un point », « où en était-on », « recap », « where were we », ou revient sur une session ancienne sans savoir où il en est, même sans nommer le skill.
+description: Remet l'utilisateur dans le contexte d'une session longue (plusieurs heures ou jours) quand il ne se souvient plus de quoi elle parle. Il obtient un point de reprise rapide, exclusivement en français, qui couvre la demande initiale et le périmètre, l'avancement, les décisions validées, les décisions prises implicitement par Claude, les points de vigilance, les liens pour tester ou relire ce qui a été produit (artefacts, interface, PR, déploiement, fichiers), et pour finir une liste numérotée et priorisée des actions à mener (décider, tester, relire, relancer). À utiliser dès que l'utilisateur tape /catch-up ou dit « catch-up », « on en est où ? », « rappelle-moi le contexte », « résume la session », « je reprends après une pause », « fais-moi un point », « où en était-on », « recap », « where were we », ou revient sur une session ancienne sans savoir où il en est, même sans nommer le skill.
 ---
 
 # Catch-up : point de reprise de session
@@ -81,45 +81,58 @@ Reste factuel. Pour chaque décision implicite, dis ce qui a été choisi, pourq
 
 ## Étape 5 : rédiger le point de reprise
 
-Utilise ce gabarit. Il doit pouvoir se lire en deux minutes : des phrases courtes, une idée par puce, les détails techniques seulement quand ils servent la décision. Supprime une section vide plutôt que d'y écrire « rien à signaler », sauf pour les décisions implicites et les points de vigilance, où l'absence est elle-même une information utile.
+L'utilisateur doit pouvoir le lire en deux minutes et savoir aussitôt quoi faire. Pour cela :
+
+1. Utilise des **listes numérotées** (1., 2., 3.) partout, jamais de puces. Les numéros permettent de répondre vite (« OK pour 5.2, non pour 5.3 »).
+2. Écris **une ligne par élément**, sans paragraphe. Coupe tout ce qui ne sert ni à comprendre ni à agir.
+3. Ne répète pas une information d'une section à l'autre. Renvoie plutôt à son numéro (« voir 5.2 »).
+4. Supprime une section vide, sauf les sections 5 et 6, où l'absence est elle-même une information (« Aucune »).
+5. Vise un écran : une quarantaine de lignes au plus, hors liens.
 
 ```markdown
 # Point de reprise : <sujet en quelques mots>
 
+**En bref** : <une phrase : ce qu'on fait et où on en est.>
+
 ## 1. Objet de la session
-- **Demande initiale** : <reformulation fidèle, avec une courte citation si elle éclaire> (<date>)
-- **Problème à résoudre** : …
-- **Périmètre** : <ce qui est dedans, ce qui est explicitement dehors>
-- **Évolutions** : <changements de cap, avec qui les a décidés>
+1. **Demande initiale** (<date>) : <reformulation fidèle, courte citation si utile>
+2. **Problème à résoudre** : …
+3. **Périmètre** : <dedans / explicitement dehors>
+4. **Évolutions** : <changement de cap, décidé par qui>
 
 ## 2. Où on en est
-<2-3 phrases de synthèse : l'état global en une lecture.>
-- **Réalisé** : <étapes faites, fichiers clés, commits ; s'appuyer sur l'état git vérifié>
-- **En cours** : <ce qui était en train d'être fait au moment de la pause>
-- **État technique** : branche `…`, <non commité / non poussé / PR #…>, tests <statut>
+1. **Fait** : <étapes clés, d'après l'état git vérifié>
+2. **En cours** : <ce qui était en train d'être fait à la pause>
+3. **État technique** : branche `…`, <non commité / non poussé / PR n°…>, tests <statut>
 
 ## 3. Liens pour tester et relire
-- **<Nom du livrable>** (<artefact / interface / PR / document / fichier>) : <URL ou chemin> ; <ce qu'on y trouve, état : à jour, en ligne, serveur arrêté…>
-- <Pour une interface non accessible directement : comment la voir (commande de lancement, déploiement à faire)>
+1. **<Livrable>** (<artefact / interface / PR / document / fichier>) : <URL ou chemin> ; <état : à jour, en ligne, serveur arrêté…>
 
 ## 4. Décisions validées par toi
-- <décision> : <quand, en un mot de contexte>
+1. <décision> (<quand>)
 
 ## 5. Décisions prises par Claude sans ta validation
-> À valider ou corriger.
-- **<décision>** : <ce qui a été choisi> ; *pourquoi* : … ; *alternative* : … ; *impact d'un changement* : <faible / moyen / lourd>
+1. **<décision>** : <choix> ; pourquoi : … ; alternative : … ; changer coûterait : <peu / moyen / beaucoup>
 
-## 6. En suspens
-- <question ouverte ou arbitrage attendu de ta part>
-- <tâche restante>
+## 6. Points d'attention
+1. ⚠️ <le plus critique d'abord : sécurité, action irréversible, travail non poussé…>
 
-## 7. Points d'attention
-- ⚠️ <le plus critique d'abord : sécurité, irréversible, perte de travail possible…>
-
-## 8. Pour reprendre
-<La prochaine étape logique, en une ou deux phrases, et la ou les questions auxquelles l'utilisateur doit répondre pour débloquer la suite.>
+## 7. Ce que tu dois faire maintenant
+1. **[Décider]** <question précise> : A) … / B) … ; ma recommandation : … (voir 5.1)
+2. **[Tester]** <quoi> sur <lien ou commande> : vérifier que <résultat attendu>
+3. **[Relire]** <fichier, PR ou artefact> : surtout <le point à regarder>
+4. **[Relancer]** `<commande>` : <pourquoi : serveur arrêté, tests jamais lancés…>
+5. **[Répondre]** <question laissée sans réponse dans la session>
 ```
+
+La section 7 est la plus importante : c'est elle qui permet à l'utilisateur de reprendre la main. Elle intègre tout ce qui est en suspens : questions sans réponse, arbitrages attendus, tâches restantes, décisions implicites à confirmer, tests à faire, livrables à relire, processus à relancer. Pour la rédiger :
+
+1. Classe les actions par priorité : d'abord ce qui bloque la suite ou présente un risque (voir section 6), puis le reste.
+2. Commence chaque action par son étiquette et un verbe à l'infinitif. Garde seulement les étiquettes utiles.
+3. Rends chaque action exécutable telle quelle : le lien, la commande ou le fichier exact, et ce qu'il faut vérifier.
+4. Formule chaque décision comme une question fermée, avec les options et ta recommandation.
+5. Garde au plus 7 actions. S'il y en a davantage, regroupe-les.
 
 ## Après le point de reprise
 
-Arrête-toi là. Ne reprends pas le travail, ne modifie aucun fichier et n'exécute aucune action qui change quoi que ce soit : l'utilisateur veut d'abord relire, puis valider ou corriger. Attends sa réponse.
+Arrête-toi là. Ne commence aucune des actions de la section 7 et ne reprends pas le travail, ne modifie aucun fichier et n'exécute aucune action qui change quoi que ce soit : l'utilisateur veut d'abord relire, puis valider ou corriger. Attends sa réponse.

@@ -7,9 +7,10 @@ Skill Claude Code qui sert à reprendre une session longue dont on a perdu le fi
 3. les liens pour tester et relire : artefacts, interface déployée ou locale, PR, branche, fichiers produits, chacun vérifié ;
 4. les décisions validées par l'utilisateur ;
 5. les décisions prises par Claude sans validation, à valider ou corriger ;
-6. ce qui reste en suspens ;
-7. les points d'attention : sécurité, actions irréversibles, travail non poussé, etc. ;
-8. la prochaine étape.
+6. les points d'attention : sécurité, actions irréversibles, travail non poussé, etc. ;
+7. **ce que l'utilisateur doit faire maintenant** : une liste priorisée d'actions étiquetées [Décider], [Tester], [Relire], [Relancer] ou [Répondre], chacune avec le lien ou la commande exacte.
+
+Le format est court et entièrement numéroté, pour qu'on puisse répondre par numéro (« OK pour 5.2 »).
 
 Le script `scripts/session_timeline.py` relit le transcript brut de la session (`~/.claude/projects/…/<session-id>.jsonl`). La demande initiale reste ainsi exacte même après une compaction du contexte. Le script inventorie aussi les liens et les fichiers produits pendant la session (`--links-only` pour n'afficher que l'inventaire).
 
